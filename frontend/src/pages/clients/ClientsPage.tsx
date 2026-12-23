@@ -571,6 +571,14 @@ export default function ClientsPage() {
 
   const isOnline = useCallback((email: string) => !!email && onlineSet.has(email), [onlineSet]);
 
+  const formatActivityTime = useCallback(
+    (timestamp = 0) => {
+      if (timestamp <= 0) return '—';
+      return IntlUtil.formatDate(timestamp, datepicker) || '—';
+    },
+    [datepicker],
+  );
+
   function inboundLabel(id: number) {
     const ib = inboundsById[id];
     return formatInboundLabel(ib?.tag, ib?.remark);
@@ -1020,9 +1028,9 @@ export default function ClientsPage() {
         width: 90,
         render: (_v, record) => {
           const bucket = clientBucket(record);
-          const lastOnline = record.traffic?.lastOnline ?? 0;
-          const lastSubFetch = record.traffic?.lastSubFetch ?? 0;
-          const lastOnlineTitle = `${t('lastOnline')}: ${lastOnline > 0 ? IntlUtil.formatDate(lastOnline, datepicker) : '-'}\n${t('lastSubFetch')}: ${lastSubFetch > 0 ? IntlUtil.formatDate(lastSubFetch, datepicker) : '-'}`;
+          const lastOnlineTitle = () =>
+            `${t('lastOnline')}: ${formatActivityTime(record.traffic?.lastOnline)}\n` +
+            `${t('lastSubFetch')}: ${formatActivityTime(record.traffic?.lastSubFetch)}`;
           if (bucket === 'depleted')
             return (
               <Tooltip title={lastOnlineTitle}>
@@ -1165,6 +1173,12 @@ export default function ClientsPage() {
         ),
       },
       {
+        title: t('lastOnline'),
+        key: 'lastOnline',
+        width: 180,
+        render: (_v, record) => formatActivityTime(record.traffic?.lastOnline),
+      },
+      {
         title: '在线 IP 数',
         key: 'onlineIPs',
         width: 120,
@@ -1182,7 +1196,7 @@ export default function ClientsPage() {
       inboundsById,
       filters,
       allGroups,
-      datepicker,
+      formatActivityTime,
       trafficDiff,
       clientSpeed,
       providerStatus,
@@ -1821,6 +1835,10 @@ export default function ClientsPage() {
                                         status={providerStatus}
                                         clientId={row.id ?? 0}
                                       />
+                                    </div>
+                                    <div>
+                                      {t('lastOnline')}：
+                                      {formatActivityTime(row.traffic?.lastOnline)}
                                     </div>
                                     <div>
                                       在线 IP 数：
